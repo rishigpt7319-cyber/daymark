@@ -77,7 +77,7 @@ function Shell({ s, offline, reload }: { s: ApiSummary; offline: boolean; reload
       {sheet === 'ai' && <AiSheet s={s} onClose={close} />}
       {sheet === 'motivation' && <MotivationSheet onClose={close} />}
       {sheet === 'add' && <AddSpendSheet onSaved={reload} onClose={close} />}
-      {sheet === 'limit' && <AdjustLimitSheet current={s.limit_paise} onSaved={reload} onClose={close} />}
+      {sheet === 'limit' && <AdjustLimitSheet current={s.limit_paise} balance={s.balance_paise} cycleEnd={s.cycle_end} onSaved={reload} onClose={close} />}
       {sheet === 'leaderboard' && <LeaderboardSheet onClose={close} />}
     </div>
   );

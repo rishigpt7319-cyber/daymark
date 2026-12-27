@@ -101,38 +101,51 @@ export function AddSpendSheet({ onSaved, onClose }: { onSaved: () => void; onClo
   );
 }
 
-export function AdjustLimitSheet({ current, onSaved, onClose }: { current: number; onSaved: () => void; onClose: () => void }) {
+export function AdjustLimitSheet({ current, balance, cycleEnd, onSaved, onClose }: { current: number; balance: number | null; cycleEnd: string; onSaved: () => void; onClose: () => void }) {
+  const startBalance = balance === null ? '' : String(Math.round(balance / 100));
   const [value, setValue] = useState(String(Math.round(current / 100)));
+  const [bal, setBal] = useState(startBalance);
+  const [end, setEnd] = useState(cycleEnd);
   const f = useSave(
-    () => (Number(value) >= 1 ? { action: 'limit', daily_limit: Number(value) } : 'Enter a daily limit of at least ₹1.'),
+    () => {
+      if (!(Number(value) >= 1)) return 'Enter a daily limit of at least ₹1.';
+      const payload: Record<string, unknown> = { action: 'settings', daily_limit: Number(value), cycle_end: end };
+      if (bal !== startBalance) payload.balance = bal === '' ? null : Number(bal); // only changed when you edit it
+      return payload;
+    },
     onSaved,
     onClose,
   );
   return (
-    <Modal eyebrow="ADJUST LIMIT" onClose={onClose}>
-      <h2 className="mb-1 text-[26px] font-bold leading-8 tracking-[-0.8px] text-[#f4f5f2]">Daily limit</h2>
-      <p className="mb-4 text-[12px] leading-4 text-[#a8aba6]">The most you want to spend in one day.</p>
+    <Modal eyebrow="LIMIT & BALANCE" onClose={onClose}>
+      <h2 className="mb-4 text-[26px] font-bold leading-8 tracking-[-0.8px] text-[#f4f5f2]">Your numbers</h2>
       <form onSubmit={f.submit}>
+        <p className={`${mono} mb-2 text-[10px] font-medium tracking-[1px] text-[#b8bcb5]`}>DAILY LIMIT</p>
         <div className="relative">
           <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[18px] text-[#a8aba6]">₹</span>
-          <input
-            autoFocus
-            value={value}
-            onChange={(e) => setValue(e.target.value.replace(/[^0-9]/g, ''))}
-            inputMode="numeric"
-            className={`${inputCls} ${mono} pl-9 text-[22px] font-bold`}
-          />
+          <input value={value} onChange={(e) => setValue(e.target.value.replace(/[^0-9]/g, ''))} inputMode="numeric" className={`${inputCls} ${mono} pl-9 text-[20px] font-bold`} />
         </div>
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="mt-2.5 flex flex-wrap gap-2">
           {[500, 1000, 1500, 2000].map((n) => (
             <button type="button" key={n} onClick={() => setValue(String(n))} className="rounded-full border border-[#414641] bg-[#242624] px-3.5 py-2 text-[12px] font-medium text-[#e0e5de]">
               ₹{n.toLocaleString('en-IN')}
             </button>
           ))}
         </div>
+
+        <p className={`${mono} mb-2 mt-5 text-[10px] font-medium tracking-[1px] text-[#b8bcb5]`}>TOTAL BALANCE</p>
+        <div className="relative">
+          <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[18px] text-[#a8aba6]">₹</span>
+          <input value={bal} onChange={(e) => setBal(e.target.value.replace(/[^0-9.]/g, ''))} inputMode="decimal" placeholder="Not set" className={`${inputCls} ${mono} pl-9 text-[20px] font-bold`} />
+        </div>
+        <p className="mt-1.5 text-[11px] leading-4 text-[#a8aba6]">Enter your balance at the start of the month. It then goes down with every spend and up with every credit the app records.</p>
+
+        <p className={`${mono} mb-2 mt-5 text-[10px] font-medium tracking-[1px] text-[#b8bcb5]`}>CYCLE ENDS</p>
+        <input type="date" value={end} onChange={(e) => setEnd(e.target.value)} className={inputCls} />
+
         {f.needsPin && <PinField pin={f.pin} setPin={f.setPin} />}
         {f.error && <p className="mt-3 rounded-[12px] border border-[#4a2a2a] bg-[#2a1717] px-3 py-2 text-[12px] leading-4 text-[#ff9c99]">{f.error}</p>}
-        <button disabled={f.busy} className={primaryBtn}>{f.busy ? 'Saving…' : 'Save limit'}</button>
+        <button disabled={f.busy} className={primaryBtn}>{f.busy ? 'Saving…' : 'Save'}</button>
       </form>
     </Modal>
   );

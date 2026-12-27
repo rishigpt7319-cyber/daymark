@@ -34,6 +34,27 @@ export async function POST(request: Request): Promise<Response> {
     const v = Number(body.daily_limit);
     if (!(v >= 1 && v <= 1_000_000)) return json({ error: 'invalid' }, 400);
     payload = { action: 'limit', daily_limit: Math.round(v) };
+  } else if (body.action === 'settings') {
+    payload = { action: 'settings' };
+    if (body.daily_limit !== undefined) {
+      const v = Number(body.daily_limit);
+      if (!(v >= 1 && v <= 1_000_000)) return json({ error: 'invalid' }, 400);
+      payload.daily_limit = Math.round(v);
+    }
+    if (body.balance !== undefined) {
+      if (body.balance === null || body.balance === '') payload.balance = null;
+      else {
+        const b = Number(body.balance);
+        if (!(b >= 0 && b <= 1_000_000_000)) return json({ error: 'invalid' }, 400);
+        payload.balance = Math.round(b * 100) / 100;
+      }
+    }
+    if (body.cycle_end !== undefined) {
+      const d = String(body.cycle_end);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || Number.isNaN(Date.parse(`${d}T00:00:00Z`))) return json({ error: 'invalid' }, 400);
+      payload.cycle_end = d;
+    }
+    if (Object.keys(payload).length === 1) return json({ error: 'invalid' }, 400);
   } else {
     return json({ error: 'invalid' }, 400);
   }
