@@ -12,6 +12,7 @@ interface AskResponse {
   reply?: string;
   audio?: string | null; // base64 mp3
   error?: string;
+  detail?: string;
 }
 
 const ERRORS: Record<string, string> = {
@@ -59,7 +60,7 @@ export function useVoice(lang: Lang = 'en-IN') {
       try {
         const res = await fetch(ASK, { method: 'POST', body, headers });
         const data = (await res.json()) as AskResponse;
-        if (!res.ok || data.error) throw new Error(ERRORS[data.error ?? ''] ?? 'Something went wrong. Please try again.');
+        if (!res.ok || data.error) throw new Error((ERRORS[data.error ?? ''] ?? 'Something went wrong. Please try again.') + (data.detail ? `\n\nDetails: ${data.detail}` : ''));
         setTranscript(data.transcript ?? '');
         setReply(data.reply ?? '');
         lastAudio.current = data.audio ?? null;

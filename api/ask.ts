@@ -22,21 +22,28 @@ export async function POST(request: Request): Promise<Response> {
     } else {
       const form = await request.formData();
       const file = form.get('audio');
-      if (!(file instanceof File) || file.size === 0 || file.size > MAX_AUDIO_BYTES) return json({ error: 'stt_failed' }, 400);
+      if (!file || typeof file === 'string' || typeof file.arrayBuffer !== 'function') return json({ error: 'stt_failed', detail: 'no audio received' }, 400);
+      if (file.size === 0 || file.size > MAX_AUDIO_BYTES) return json({ error: 'stt_failed', detail: `audio size ${file.size} bytes not accepted` }, 400);
+      const bytes = await file.arrayBuffer();
+      const name = (file as File).name || 'speech.wav';
       const out = new FormData();
-      out.append('file', file, file.name || 'speech.webm');
+      out.append('file', new Blob([bytes], { type: file.type || 'audio/wav' }), name);
       out.append('model', 'saaras:v4');
       const lang = String(form.get('lang') ?? '');
       out.append('language_code', ['en-IN', 'hi-IN', 'unknown'].includes(lang) ? lang : 'en-IN');
       out.append('mode', 'transcribe');
       const res = await fetch(`${SARVAM}/speech-to-text`, { method: 'POST', headers: { 'api-subscription-key': sarvamKey }, body: out, signal: AbortSignal.timeout(20_000) });
-      if (!res.ok) return json({ error: 'stt_failed' }, 502);
+      if (!res.ok) {
+        // Only Sarvam's own status and error text is passed on, never your audio or words
+        const why = (await res.text().catch(() => '')).replace(/\s+/g, ' ').slice(0, 220);
+        return json({ error: 'stt_failed', detail: `Sarvam ${res.status} (${file.type || 'unknown type'}, ${file.size} bytes, ${name}): ${why}` }, 502);
+      }
       const data = (await res.json()) as { transcript?: string };
       question = (data.transcript ?? '').trim().slice(0, MAX_TEXT);
       if (!question) return json({ error: 'empty_speech' }, 422);
     }
-  } catch {
-    return json({ error: 'stt_failed' }, 502);
+  } catch (e) {
+    return json({ error: 'stt_failed', detail: `server error: ${e instanceof Error ? e.message.slice(0, 160) : 'unknown'}` }, 502);
   }
   if (!question) return json({ error: 'empty_speech' }, 422);
 

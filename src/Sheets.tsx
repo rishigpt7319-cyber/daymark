@@ -152,7 +152,7 @@ export function AiSheet({ s, onClose }: { s: ApiSummary; onClose: () => void }) 
           </button>
         </form>
 
-        {v.error && <p className="mt-3 rounded-[12px] border border-[#4a2a2a] bg-[#2a1717] px-3 py-2 text-[12px] leading-4 text-[#ff9c99]">{v.error}</p>}
+        {v.error && <p className="mt-3 rounded-[12px] border border-[#4a2a2a] bg-[#2a1717] px-3 py-2 whitespace-pre-line break-words text-[12px] leading-4 text-[#ff9c99]">{v.error}</p>}
         {(v.transcript || v.reply) && (
           <div className="mt-3 flex flex-col gap-2">
             {v.transcript && <p className="self-end rounded-[14px] bg-[#2b2b2b] px-3 py-2 text-[12px] leading-4 text-[#e3e4e1]">{v.transcript}</p>}
