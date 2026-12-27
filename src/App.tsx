@@ -8,6 +8,7 @@ import { Activity } from './Activity';
 import { Analytics } from './Analytics';
 import { CATEGORIES, CATEGORY_ICON, toCategory } from './categories';
 import type { Category } from './categories';
+import { AdjustLimitSheet, AddSpendSheet } from './Forms';
 import { AiSheet, LeaderboardSheet, MotivationSheet, ProfileSheet } from './Sheets';
 import { useSummary } from './data';
 import { datePill, daysLeft, endsLabel, minusRupees, rupees, timeLabel } from './format';
@@ -17,7 +18,7 @@ import type { ApiSummary, ApiTransaction } from './types';
 const mono = 'font-mono';
 
 export function App() {
-  const { data, offline } = useSummary();
+  const { data, offline, reload } = useSummary();
   if (!data) {
     return (
       <div className="grid min-h-screen place-items-center bg-[#1e1e1e] px-8 text-center font-mono text-[11px] leading-5 tracking-[0.9px] text-[#a8aba6]">
@@ -25,13 +26,13 @@ export function App() {
       </div>
     );
   }
-  return <Shell s={data} offline={offline} />;
+  return <Shell s={data} offline={offline} reload={reload} />;
 }
 
 type Tab = 'home' | 'analytics' | 'activity';
-type Sheet = 'profile' | 'ai' | 'motivation' | 'leaderboard' | null;
+type Sheet = 'profile' | 'ai' | 'motivation' | 'leaderboard' | 'add' | 'limit' | null;
 
-function Shell({ s, offline }: { s: ApiSummary; offline: boolean }) {
+function Shell({ s, offline, reload }: { s: ApiSummary; offline: boolean; reload: () => void }) {
   const [tab, setTab] = useState<Tab>('home');
   const [sheet, setSheet] = useState<Sheet>(null);
   const close = () => setSheet(null);
@@ -75,6 +76,8 @@ function Shell({ s, offline }: { s: ApiSummary; offline: boolean }) {
       {sheet === 'profile' && <ProfileSheet s={s} onClose={close} />}
       {sheet === 'ai' && <AiSheet s={s} onClose={close} />}
       {sheet === 'motivation' && <MotivationSheet onClose={close} />}
+      {sheet === 'add' && <AddSpendSheet onSaved={reload} onClose={close} />}
+      {sheet === 'limit' && <AdjustLimitSheet current={s.limit_paise} onSaved={reload} onClose={close} />}
       {sheet === 'leaderboard' && <LeaderboardSheet onClose={close} />}
     </div>
   );
@@ -219,10 +222,10 @@ function Today({ s, offline, open }: { s: ApiSummary; offline: boolean; open: (x
 
         {/* Quick actions */}
         <div className="flex h-11 gap-2">
-          <button className="flex min-w-0 flex-1 items-center justify-center gap-[7px] rounded-full border border-[#39c96f] bg-[#1db954] text-[12px] font-bold tracking-[-0.1px] text-[#0c1a12]">
+          <button onClick={() => open('add')} className="flex min-w-0 flex-1 items-center justify-center gap-[7px] rounded-full border border-[#39c96f] bg-[#1db954] text-[12px] font-bold tracking-[-0.1px] text-[#0c1a12]">
             <Plus size={16} strokeWidth={2.25} /> Add Spend
           </button>
-          <button className="flex min-w-0 flex-1 items-center justify-center gap-[7px] rounded-full border border-[#414641] bg-[#242624] text-[12px] font-bold tracking-[-0.1px] text-[#e9efe7]">
+          <button onClick={() => open('limit')} className="flex min-w-0 flex-1 items-center justify-center gap-[7px] rounded-full border border-[#414641] bg-[#242624] text-[12px] font-bold tracking-[-0.1px] text-[#e9efe7]">
             <SlidersHorizontal size={16} /> Adjust Limit
           </button>
         </div>

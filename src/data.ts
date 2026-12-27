@@ -39,6 +39,7 @@ async function fetchSummary(): Promise<ApiSummary> {
 export function useSummary() {
   const [data, setData] = useState<ApiSummary | null>(null);
   const [offline, setOffline] = useState(false);
+  const [tick, setTick] = useState(0);
 
   useEffect(() => {
     let alive = true;
@@ -55,7 +56,10 @@ export function useSummary() {
       clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisible);
     };
-  }, []);
+  }, [tick]);
 
-  return { data, offline };
+  /** Fetch again right now (used after saving a spend or a new limit). */
+  const reload = () => setTick((n) => n + 1);
+
+  return { data, offline, reload };
 }
