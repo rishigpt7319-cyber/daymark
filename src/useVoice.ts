@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { toWav16k } from './wav';
 
 export type Phase = 'idle' | 'listening' | 'thinking' | 'speaking';
 export type Lang = 'en-IN' | 'hi-IN' | 'unknown';
@@ -97,7 +98,7 @@ export function useVoice(lang: Lang = 'en-IN') {
     const rec = new MediaRecorder(stream.current, mime ? { mimeType: mime } : undefined);
     chunks.current = [];
     rec.ondataavailable = (e) => e.data.size > 0 && chunks.current.push(e.data);
-    rec.onstop = () => {
+    rec.onstop = async () => {
       stopTracks();
       const type = rec.mimeType || mime || 'audio/webm';
       const blob = new Blob(chunks.current, { type });
@@ -106,9 +107,12 @@ export function useVoice(lang: Lang = 'en-IN') {
         setPhase('idle');
         return;
       }
+      setPhase('thinking');
+      const wav = await toWav16k(blob); // falls back to the original recording if the browser cannot convert it
       const form = new FormData();
       form.append('lang', lang);
-      form.append('audio', blob, type.includes('mp4') ? 'speech.m4a' : 'speech.webm');
+      if (wav) form.append('audio', wav, 'speech.wav');
+      else form.append('audio', blob, type.includes('mp4') ? 'speech.m4a' : 'speech.webm');
       void send(form);
     };
     recorder.current = rec;
