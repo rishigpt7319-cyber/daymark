@@ -12,6 +12,16 @@ export const DEMO: ApiSummary = {
     { id: 'd2', merchant: 'Uber', label: 'Other', at: '2026-12-24T10:15:00+05:30', amount_paise: 18000 },
     { id: 'd3', merchant: 'Blinkit', label: 'Household expense', at: '2026-12-24T09:02:00+05:30', amount_paise: 11000 },
   ],
+  history: [
+    { id: 'd1', merchant: 'Third Wave Coffee', label: 'Snacks', at: '2026-12-24T12:40:00+05:30', amount_paise: 26000 },
+    { id: 'd2', merchant: 'Uber', label: 'Other', at: '2026-12-24T10:15:00+05:30', amount_paise: 18000 },
+    { id: 'd3', merchant: 'Blinkit', label: 'Household expense', at: '2026-12-24T09:02:00+05:30', amount_paise: 11000 },
+    { id: 'd4', merchant: 'HP Petrol Pump', label: 'Petrol', at: '2026-12-23T18:20:00+05:30', amount_paise: 50000 },
+    { id: 'd5', merchant: 'Chai Point', label: 'Cigarette', at: '2026-12-23T11:05:00+05:30', amount_paise: 13000 },
+    { id: 'd6', merchant: 'Zepto', label: 'Household expense', at: '2026-12-22T20:10:00+05:30', amount_paise: 42000 },
+    { id: 'd7', merchant: 'Third Wave Coffee', label: 'Snacks', at: '2026-12-21T16:45:00+05:30', amount_paise: 31000 },
+    { id: 'd8', merchant: 'Uber', label: 'Other', at: '2026-12-20T22:30:00+05:30', amount_paise: 64000 },
+  ],
 };
 
 // Published builds read your live data. Local development shows the demo numbers.

@@ -1,32 +1,18 @@
 import {
-  BarChart3, Calendar, Car, Coffee, Cigarette, FileText, Fuel, Maximize2, Plus, Receipt,
-  Repeat, ShoppingBag, SlidersHorizontal, Sparkles, TrendingUp, Trophy, User, Wallet, House,
+  BarChart3, Calendar, FileText, Maximize2, Plus, Receipt,
+  Repeat, SlidersHorizontal, Sparkles, TrendingUp, Trophy, User, Wallet, House,
 } from 'lucide-react';
+import { useState } from 'react';
 import type { ReactNode } from 'react';
+import { Activity } from './Activity';
+import { Analytics } from './Analytics';
+import { CATEGORIES, CATEGORY_ICON, toCategory } from './categories';
+import type { Category } from './categories';
+import { AiSheet, LeaderboardSheet, MotivationSheet, ProfileSheet } from './Sheets';
 import { useSummary } from './data';
 import { datePill, daysLeft, endsLabel, minusRupees, rupees, timeLabel } from './format';
 import { Orbit } from './Orbit';
 import type { ApiSummary, ApiTransaction } from './types';
-
-const CATEGORIES = ['Cig', 'Petrol', 'Snacks', 'Household', 'Others'] as const;
-type Category = (typeof CATEGORIES)[number];
-
-const toCategory = (label: string): Category => {
-  const l = label.toLowerCase();
-  if (l.startsWith('cig')) return 'Cig';
-  if (l.startsWith('petrol')) return 'Petrol';
-  if (l.startsWith('snack')) return 'Snacks';
-  if (l.startsWith('household')) return 'Household';
-  return 'Others';
-};
-
-const CATEGORY_ICON: Record<Category, ReactNode> = {
-  Cig: <Cigarette size={14} />,
-  Petrol: <Fuel size={14} />,
-  Snacks: <Coffee size={14} />,
-  Household: <ShoppingBag size={14} />,
-  Others: <Car size={14} />,
-};
 
 const mono = 'font-mono';
 
@@ -39,10 +25,62 @@ export function App() {
       </div>
     );
   }
-  return <Today s={data} offline={offline} />;
+  return <Shell s={data} offline={offline} />;
 }
 
-function Today({ s, offline }: { s: ApiSummary; offline: boolean }) {
+type Tab = 'home' | 'analytics' | 'activity';
+type Sheet = 'profile' | 'ai' | 'motivation' | 'leaderboard' | null;
+
+function Shell({ s, offline }: { s: ApiSummary; offline: boolean }) {
+  const [tab, setTab] = useState<Tab>('home');
+  const [sheet, setSheet] = useState<Sheet>(null);
+  const close = () => setSheet(null);
+  return (
+    <div className="mx-auto min-h-screen w-full max-w-[390px] bg-[#1e1e1e] px-5 pb-[110px] pt-5 text-white" style={{ paddingTop: 'max(20px, env(safe-area-inset-top))' }}>
+      {tab === 'home' && <Today s={s} offline={offline} open={setSheet} />}
+      {tab !== 'home' && (
+        <div className="flex flex-col gap-3">
+          <div className="flex items-center justify-between">
+            <button aria-label="Open profile" onClick={() => setSheet('profile')} className="grid size-11 place-items-center rounded-full border border-[#383838] bg-[#202020] text-[#dadcda]"><User size={20} strokeWidth={1.75} /></button>
+            <div className="flex items-center gap-[7px] rounded-full border border-[#303030] bg-[#1b1b1b] px-3 py-[7px]">
+              <Calendar size={14} className="text-[#a8aba6]" />
+              <p className={`${mono} text-[10px] font-medium leading-4 tracking-[0.5px] text-[#dadcda]`}>{datePill(s.date)}</p>
+            </div>
+            <button aria-label="Open AI insights" onClick={() => setSheet('ai')} className="grid size-11 place-items-center rounded-full border border-[#294734] bg-[#18251d] text-[#6fe39a]"><Sparkles size={20} strokeWidth={1.75} /></button>
+          </div>
+          {tab === 'analytics' ? <Analytics s={s} /> : <Activity s={s} />}
+          {offline && <p className={`${mono} text-center text-[9px] tracking-[0.5px] text-[#e7cf96]`}>OFFLINE · SHOWING LAST DATA</p>}
+        </div>
+      )}
+
+      <nav className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-[390px] px-5" style={{ paddingBottom: 'max(22px, env(safe-area-inset-bottom))' }}>
+        <div className="relative flex h-14 items-center gap-[3px] rounded-[28px] border border-[#494e49] bg-[#262927]/85 px-1.5 py-[5px] shadow-[0_6px_12px_#00000059] backdrop-blur">
+          <NavItem active={tab === 'home'} onClick={() => setTab('home')} icon={<House size={17} />} label="Home" />
+          <NavItem active={tab === 'analytics'} onClick={() => setTab('analytics')} icon={<BarChart3 size={17} />} label="Analytics" />
+          <NavItem
+            onClick={() => setSheet('leaderboard')}
+            icon={
+              <span className="flex items-center gap-[3px]">
+                <Trophy size={17} />
+                <span className="rounded-full border border-[#51452d] bg-[#3b3323] px-1 py-px text-[8px] font-medium leading-[10px] text-[#e7cf96]">Soon</span>
+              </span>
+            }
+            label="Leaderboard"
+            muted
+          />
+          <NavItem active={tab === 'activity'} onClick={() => setTab('activity')} icon={<FileText size={17} />} label="Activity" />
+        </div>
+      </nav>
+
+      {sheet === 'profile' && <ProfileSheet s={s} onClose={close} />}
+      {sheet === 'ai' && <AiSheet s={s} onClose={close} />}
+      {sheet === 'motivation' && <MotivationSheet onClose={close} />}
+      {sheet === 'leaderboard' && <LeaderboardSheet onClose={close} />}
+    </div>
+  );
+}
+
+function Today({ s, offline, open }: { s: ApiSummary; offline: boolean; open: (x: Sheet) => void }) {
   const spent = s.transactions.reduce((sum, t) => sum + t.amount_paise, 0);
   const left = s.limit_paise - spent;
   const leftPct = Math.max(0, Math.min(100, (left / s.limit_paise) * 100));
@@ -56,18 +94,18 @@ function Today({ s, offline }: { s: ApiSummary; offline: boolean }) {
   const maxCat = Math.max(...totals.values());
 
   return (
-    <div className="mx-auto min-h-screen w-full max-w-[390px] bg-[#1e1e1e] px-5 pb-[110px] pt-5 text-white" style={{ paddingTop: 'max(20px, env(safe-area-inset-top))' }}>
+    <div>
       <div className="flex flex-col gap-3">
         {/* Header */}
         <div className="flex items-center justify-between">
-          <button aria-label="Open profile" className="grid size-11 place-items-center rounded-full border border-[#383838] bg-[#202020] text-[#dadcda]">
+          <button aria-label="Open profile" onClick={() => open('profile')} className="grid size-11 place-items-center rounded-full border border-[#383838] bg-[#202020] text-[#dadcda]">
             <User size={20} strokeWidth={1.75} />
           </button>
           <div className="flex items-center gap-[7px] rounded-full border border-[#303030] bg-[#1b1b1b] px-3 py-[7px]">
             <Calendar size={14} className="text-[#a8aba6]" />
             <p className={`${mono} text-[10px] font-medium leading-4 tracking-[0.5px] text-[#dadcda]`}>{datePill(s.date)}</p>
           </div>
-          <button aria-label="Open AI insights" className="grid size-11 place-items-center rounded-full border border-[#294734] bg-[#18251d] text-[#6fe39a]">
+          <button aria-label="Open AI insights" onClick={() => open('ai')} className="grid size-11 place-items-center rounded-full border border-[#294734] bg-[#18251d] text-[#6fe39a]">
             <Sparkles size={20} strokeWidth={1.75} />
           </button>
         </div>
@@ -98,7 +136,7 @@ function Today({ s, offline }: { s: ApiSummary; offline: boolean }) {
             <p className="text-[23px] font-bold leading-6 tracking-[-0.7px] text-[#f5f6f1]">Compound<br />your restraint.</p>
             <p className="text-[11px] font-medium leading-[14px] text-[#c7cac4]">Every ₹100 skipped<br />buys freedom.</p>
           </div>
-          <button aria-label="Expand stream" className="absolute bottom-[9px] right-3 grid size-11 place-items-center rounded-full border border-[#4a4a4a] bg-[#212121] text-[#e3e4e1]">
+          <button aria-label="Expand stream" onClick={() => open('motivation')} className="absolute bottom-[9px] right-3 grid size-11 place-items-center rounded-full border border-[#4a4a4a] bg-[#212121] text-[#e3e4e1]">
             <Maximize2 size={15} />
           </button>
         </section>
@@ -192,24 +230,6 @@ function Today({ s, offline }: { s: ApiSummary; offline: boolean }) {
         {offline && <p className={`${mono} text-center text-[9px] tracking-[0.5px] text-[#e7cf96]`}>OFFLINE · SHOWING LAST DATA</p>}
       </div>
 
-      {/* Floating bottom navigation */}
-      <nav className="fixed inset-x-0 bottom-0 mx-auto w-full max-w-[390px] px-5" style={{ paddingBottom: 'max(22px, env(safe-area-inset-bottom))' }}>
-        <div className="relative flex h-14 items-center gap-[3px] rounded-[28px] border border-[#494e49] bg-[#262927]/85 px-1.5 py-[5px] shadow-[0_6px_12px_#00000059] backdrop-blur">
-          <NavItem active icon={<House size={17} />} label="Home" />
-          <NavItem icon={<BarChart3 size={17} />} label="Analytics" />
-          <NavItem
-            icon={
-              <span className="flex items-center gap-[3px]">
-                <Trophy size={17} />
-                <span className="rounded-full border border-[#51452d] bg-[#3b3323] px-1 py-px text-[8px] font-medium leading-[10px] text-[#e7cf96]">Soon</span>
-              </span>
-            }
-            label="Leaderboard"
-            muted
-          />
-          <NavItem icon={<FileText size={17} />} label="Activity" />
-        </div>
-      </nav>
     </div>
   );
 }
@@ -233,9 +253,10 @@ function TxnRow({ t, first }: { t: ApiTransaction; first: boolean }) {
   );
 }
 
-function NavItem({ icon, label, active, muted }: { icon: ReactNode; label: string; active?: boolean; muted?: boolean }) {
+function NavItem({ icon, label, active, muted, onClick }: { icon: ReactNode; label: string; active?: boolean; muted?: boolean; onClick?: () => void }) {
   return (
     <button
+      onClick={onClick}
       className={`flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[23px] text-[10px] leading-[13px] tracking-[-0.1px] ${
         active ? 'border border-[#355440] bg-[#21382a] font-bold text-[#a0f0bb]' : `font-medium ${muted ? 'text-[#c6cbc3]' : 'text-[#e0e5de]'}`
       }`}

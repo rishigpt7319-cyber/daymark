@@ -14,4 +14,5 @@ export interface ApiSummary {
   balance_paise: number | null; // null when not known
   cycle_end: string; // YYYY-MM-DD
   transactions: ApiTransaction[]; // today's debits, newest first
+  history?: ApiTransaction[]; // last 30 days including today, newest first (older backends omit it)
 }
