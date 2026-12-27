@@ -26,7 +26,8 @@ export async function POST(request: Request): Promise<Response> {
       const out = new FormData();
       out.append('file', file, file.name || 'speech.webm');
       out.append('model', 'saaras:v4');
-      out.append('language_code', 'unknown');
+      const lang = String(form.get('lang') ?? '');
+      out.append('language_code', ['en-IN', 'hi-IN', 'unknown'].includes(lang) ? lang : 'en-IN');
       out.append('mode', 'transcribe');
       const res = await fetch(`${SARVAM}/speech-to-text`, { method: 'POST', headers: { 'api-subscription-key': sarvamKey }, body: out, signal: AbortSignal.timeout(20_000) });
       if (!res.ok) return json({ error: 'stt_failed' }, 502);

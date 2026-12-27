@@ -4,6 +4,7 @@ import { Modal } from './Modal';
 import { Orbit } from './Orbit';
 import { endsLabel, rupees } from './format';
 import { useVoice } from './useVoice';
+import type { Lang } from './useVoice';
 import type { ApiSummary } from './types';
 
 const mono = 'font-mono';
@@ -80,7 +81,8 @@ export function AiSheet({ s, onClose }: { s: ApiSummary; onClose: () => void }) 
         ? 'Set aside ₹100 of what’s left today if you don’t need it before midnight.'
         : 'Keep the rest of today small. Every rupee left is yours to save.';
 
-  const v = useVoice();
+  const [lang, setLang] = useState<Lang>('en-IN');
+  const v = useVoice(lang);
   const [text, setText] = useState('');
   const busy = v.phase === 'thinking';
 
@@ -101,7 +103,16 @@ export function AiSheet({ s, onClose }: { s: ApiSummary; onClose: () => void }) 
       </div>
 
       <div className="mt-5 border-t border-[#333633] pt-4">
-        <p className={`${mono} mb-3 text-[10px] font-medium tracking-[1px] text-[#b8bcb5]`}>ASK BY VOICE</p>
+        <div className="mb-3 flex items-center justify-between">
+          <p className={`${mono} text-[10px] font-medium tracking-[1px] text-[#b8bcb5]`}>ASK BY VOICE</p>
+          <div className="flex rounded-full border border-[#383838] bg-[#1b1b1b] p-0.5">
+            {([['en-IN', 'English'], ['hi-IN', 'हिन्दी'], ['unknown', 'Auto']] as [Lang, string][]).map(([k, name]) => (
+              <button key={k} type="button" disabled={v.phase !== 'idle'} onClick={() => setLang(k)} className={`rounded-full px-2.5 py-1 text-[10px] font-medium ${lang === k ? 'bg-[#21382a] text-[#a0f0bb]' : 'text-[#c6cbc3]'}`}>
+                {name}
+              </button>
+            ))}
+          </div>
+        </div>
         <div className="flex items-center gap-3">
           <button
             aria-label={v.phase === 'listening' ? 'Stop and send' : 'Ask by voice'}

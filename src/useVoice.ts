@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 export type Phase = 'idle' | 'listening' | 'thinking' | 'speaking';
+export type Lang = 'en-IN' | 'hi-IN' | 'unknown';
 
 const ASK = '/api/ask';
 const MAX_RECORD_MS = 25_000; // Sarvam's speech-to-text takes up to 30 seconds per request
@@ -21,7 +22,7 @@ const ERRORS: Record<string, string> = {
 };
 
 /** Records a question (or takes typed text), sends it to /api/ask and plays back the spoken answer. */
-export function useVoice() {
+export function useVoice(lang: Lang = 'en-IN') {
   const [phase, setPhase] = useState<Phase>('idle');
   const [transcript, setTranscript] = useState('');
   const [reply, setReply] = useState('');
@@ -85,7 +86,9 @@ export function useVoice() {
       return;
     }
     try {
-      stream.current = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream.current = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 },
+      });
     } catch {
       setError('Microphone permission was denied. Allow the microphone for this site, or type your question.');
       return;
@@ -104,6 +107,7 @@ export function useVoice() {
         return;
       }
       const form = new FormData();
+      form.append('lang', lang);
       form.append('audio', blob, type.includes('mp4') ? 'speech.m4a' : 'speech.webm');
       void send(form);
     };
@@ -111,7 +115,7 @@ export function useVoice() {
     rec.start();
     setPhase('listening');
     timer.current = setTimeout(stop, MAX_RECORD_MS);
-  }, [send, stop]);
+  }, [send, stop, lang]);
 
   const askText = useCallback(
     (text: string) => {
