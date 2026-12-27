@@ -1,0 +1,16 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "@fontsource/ibm-plex-mono/500.css";
+@import "@fontsource/ibm-plex-mono/700.css";
+
+@theme {
+  --font-sans: "Inter Variable", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+html, body, #root { min-height: 100%; background: #1e1e1e; }
+body { margin: 0; font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+
+@keyframes drift { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+.orbit-spin { transform-origin: 50% 50%; animation: drift 90s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .orbit-spin { animation: none; } }
