@@ -57,9 +57,19 @@ export function useVoice(lang: Lang = 'en-IN') {
     async (body: BodyInit, headers?: HeadersInit) => {
       setPhase('thinking');
       setError('');
+      const began = Date.now();
+      const kb = body instanceof FormData ? Math.round(((body.get('audio') as Blob | null)?.size ?? 0) / 1024) : 0;
       try {
-        const res = await fetch(ASK, { method: 'POST', body, headers });
-        const data = (await res.json()) as AskResponse;
+        let res: Response;
+        try {
+          res = await fetch(ASK, { method: 'POST', body, headers });
+        } catch {
+          // A dropped connection on mobile: try once more before giving up
+          res = await fetch(ASK, { method: 'POST', body, headers }).catch((e: unknown) => {
+            throw new Error(`Could not reach the server (${e instanceof Error ? e.message : 'network error'}) after ${Math.round((Date.now() - began) / 100) / 10}s, sending ${kb} KB. Please try again.`);
+          });
+        }
+        const data = (await res.json().catch(() => ({ error: 'server_error', detail: `HTTP ${res.status}` }))) as AskResponse;
         if (!res.ok || data.error) throw new Error((ERRORS[data.error ?? ''] ?? 'Something went wrong. Please try again.') + (data.detail ? `\n\nDetails: ${data.detail}` : ''));
         setTranscript(data.transcript ?? '');
         setReply(data.reply ?? '');
