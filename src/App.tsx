@@ -18,7 +18,7 @@ import type { ApiSummary, ApiTransaction } from './types';
 const mono = 'font-mono';
 
 export function App() {
-  const { data, offline, reload } = useSummary();
+  const { data, offline, reload, demoApply } = useSummary();
   if (!data) {
     return (
       <div className="grid min-h-screen place-items-center bg-[#1e1e1e] px-8 text-center font-mono text-[11px] leading-5 tracking-[0.9px] text-[#a8aba6]">
@@ -26,18 +26,23 @@ export function App() {
       </div>
     );
   }
-  return <Shell s={data} offline={offline} reload={reload} />;
+  return <Shell s={data} offline={offline} reload={reload} demoApply={demoApply} />;
 }
 
 type Tab = 'home' | 'analytics' | 'activity';
 type Sheet = 'profile' | 'ai' | 'motivation' | 'leaderboard' | 'add' | 'limit' | null;
 
-function Shell({ s, offline, reload }: { s: ApiSummary; offline: boolean; reload: () => void }) {
+function Shell({ s, offline, reload, demoApply }: { s: ApiSummary; offline: boolean; reload: () => void; demoApply: (p: Record<string, unknown>) => void }) {
   const [tab, setTab] = useState<Tab>('home');
   const [sheet, setSheet] = useState<Sheet>(null);
   const close = () => setSheet(null);
   return (
     <div className="mx-auto min-h-screen w-full max-w-[390px] bg-[#1e1e1e] px-5 pb-[110px] pt-5 text-white" style={{ paddingTop: 'max(20px, env(safe-area-inset-top))' }}>
+      {s.demo && (
+        <p className={`${mono} mb-3 rounded-full border border-[#51452d] bg-[#3b3323] px-3 py-1.5 text-center text-[9px] font-medium tracking-[0.6px] text-[#e7cf96]`}>
+          DEMO DATA · SAMPLE SPENDS, NOTHING REAL IS SAVED
+        </p>
+      )}
       {tab === 'home' && <Today s={s} offline={offline} open={setSheet} />}
       {tab !== 'home' && (
         <div className="flex flex-col gap-3">
@@ -73,11 +78,11 @@ function Shell({ s, offline, reload }: { s: ApiSummary; offline: boolean; reload
         </div>
       </nav>
 
-      {sheet === 'profile' && <ProfileSheet s={s} onClose={close} />}
+      {sheet === 'profile' && <ProfileSheet s={s} onClose={close} onUnlocked={reload} />}
       {sheet === 'ai' && <AiSheet s={s} onClose={close} />}
       {sheet === 'motivation' && <MotivationSheet onClose={close} />}
-      {sheet === 'add' && <AddSpendSheet onSaved={reload} onClose={close} />}
-      {sheet === 'limit' && <AdjustLimitSheet current={s.limit_paise} balance={s.balance_paise} cycleEnd={s.cycle_end} onSaved={reload} onClose={close} />}
+      {sheet === 'add' && <AddSpendSheet onSaved={reload} onClose={close} demoApply={s.demo ? demoApply : undefined} />}
+      {sheet === 'limit' && <AdjustLimitSheet current={s.limit_paise} balance={s.balance_paise} cycleEnd={s.cycle_end} onSaved={reload} onClose={close} demoApply={s.demo ? demoApply : undefined} />}
       {sheet === 'leaderboard' && <LeaderboardSheet onClose={close} />}
     </div>
   );

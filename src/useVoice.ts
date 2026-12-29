@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toWav16k } from './wav';
+import { savedPin } from './write';
 
 export type Phase = 'idle' | 'listening' | 'thinking' | 'speaking';
 export type Lang = 'en-IN' | 'hi-IN' | 'unknown';
@@ -54,7 +55,9 @@ export function useVoice(lang: Lang = 'en-IN') {
   }, []);
 
   const send = useCallback(
-    async (body: BodyInit, headers?: HeadersInit) => {
+    async (body: BodyInit, extra?: Record<string, string>) => {
+      const pin = savedPin();
+      const headers: Record<string, string> = { ...(extra ?? {}), ...(pin ? { 'x-pin': pin } : {}) };
       setPhase('thinking');
       setError('');
       const began = Date.now();

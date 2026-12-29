@@ -9,7 +9,8 @@ import type { ApiSummary } from './types';
 
 const mono = 'font-mono';
 
-export function ProfileSheet({ s, onClose }: { s: ApiSummary; onClose: () => void }) {
+export function ProfileSheet({ s, onClose, onUnlocked }: { s: ApiSummary; onClose: () => void; onUnlocked: () => void }) {
+  const [pin, setPin] = useState('');
   const rows: [string, string][] = [
     ['Daily spending limit', rupees(s.limit_paise)],
     ['Cycle ends', endsLabel(s.cycle_end).replace('Ends ', '')],
@@ -27,7 +28,30 @@ export function ProfileSheet({ s, onClose }: { s: ApiSummary; onClose: () => voi
           </div>
         ))}
       </div>
-      <p className="mt-3 text-[11px] leading-4 text-[#a8aba6]">Change the limit in the Settings tab of your Google Sheet. It shows here within a few seconds.</p>
+      {s.demo ? (
+        <form
+          className="mt-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            try {
+              localStorage.setItem('daymark_pin', pin.trim());
+            } catch {
+              /* storage blocked */
+            }
+            onUnlocked();
+            onClose();
+          }}
+        >
+          <p className={`${mono} mb-2 text-[10px] font-medium tracking-[1px] text-[#b8bcb5]`}>OWNER? UNLOCK YOUR DATA</p>
+          <div className="flex gap-2">
+            <input value={pin} onChange={(e) => setPin(e.target.value)} type="password" autoComplete="off" placeholder="PIN" className="min-w-0 flex-1 rounded-full border border-[#383838] bg-[#1b1b1b] px-4 py-2.5 text-[13px] text-[#f0f2ee] outline-none placeholder:text-[#8d908a] focus:border-[#39c96f]" />
+            <button disabled={!pin.trim()} className="rounded-full border border-[#39c96f] bg-[#1db954] px-4 text-[13px] font-bold text-[#0c1a12] disabled:opacity-40">Unlock</button>
+          </div>
+          <p className="mt-2 text-[11px] leading-4 text-[#a8aba6]">You are looking at sample data. Only the app owner's PIN shows real spends.</p>
+        </form>
+      ) : (
+        <p className="mt-3 text-[11px] leading-4 text-[#a8aba6]">Change the limit and balance with Adjust Limit on the Home screen.</p>
+      )}
     </Modal>
   );
 }

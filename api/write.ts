@@ -9,12 +9,11 @@ export async function POST(request: Request): Promise<Response> {
   const key = process.env.READ_KEY;
   if (!base || !key) return json({ error: 'not_configured' }, 500);
 
+  // Writes always need the owner's PIN. If APP_PIN is not set in Vercel, nobody can write.
   const pin = process.env.APP_PIN;
-  if (pin) {
-    const given = request.headers.get('x-pin') ?? '';
-    if (!given) return json({ error: 'pin_required' }, 401);
-    if (given !== pin) return json({ error: 'wrong_pin' }, 401);
-  }
+  const given = request.headers.get('x-pin') ?? '';
+  if (!pin || !given) return json({ error: 'pin_required' }, 401);
+  if (given !== pin) return json({ error: 'wrong_pin' }, 401);
 
   let body: Record<string, unknown>;
   try {

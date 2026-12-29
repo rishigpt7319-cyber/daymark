@@ -9,6 +9,7 @@ export interface ApiTransaction {
 }
 
 export interface ApiSummary {
+  demo?: boolean; // true when this is made-up sample data (no PIN entered)
   date: string; // YYYY-MM-DD, India time
   limit_paise: number; // daily limit
   balance_paise: number | null; // null when not known

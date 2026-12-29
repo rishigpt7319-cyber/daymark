@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import type { ApiSummary } from './types';
+import type { ApiSummary, ApiTransaction } from './types';
+import { savedPin } from './write';
 
 // Demo numbers that match the Figma design. Used until VITE_API_URL is set.
 export const DEMO: ApiSummary = {
@@ -30,7 +31,8 @@ const POLL_MS = 15_000;
 
 async function fetchSummary(): Promise<ApiSummary> {
   if (!API) return DEMO;
-  const res = await fetch(API, { headers: { accept: 'application/json' } });
+  const pin = savedPin();
+  const res = await fetch(API, { headers: { accept: 'application/json', ...(pin ? { 'x-pin': pin } : {}) } });
   if (!res.ok) throw new Error(`summary ${res.status}`);
   return (await res.json()) as ApiSummary;
 }
@@ -40,6 +42,8 @@ export function useSummary() {
   const [data, setData] = useState<ApiSummary | null>(null);
   const [offline, setOffline] = useState(false);
   const [tick, setTick] = useState(0);
+  // In demo mode nothing is saved anywhere: Add Spend and Adjust Limit only change what this visitor sees
+  const [local, setLocal] = useState<{ txns: ApiTransaction[]; limit?: number; balance?: number | null; cycleEnd?: string }>({ txns: [] });
 
   useEffect(() => {
     let alive = true;
@@ -61,5 +65,31 @@ export function useSummary() {
   /** Fetch again right now (used after saving a spend or a new limit). */
   const reload = () => setTick((n) => n + 1);
 
-  return { data, offline, reload };
+  const demoApply = (p: Record<string, unknown>) =>
+    setLocal((l) => {
+      if (p.action === 'add') {
+        const t: ApiTransaction = { id: `local-${Date.now()}`, merchant: String(p.merchant || 'Manual entry'), label: String(p.label || 'Other'), at: new Date().toISOString(), amount_paise: Math.round(Number(p.amount) * 100) };
+        return { ...l, txns: [t, ...l.txns] };
+      }
+      return {
+        ...l,
+        ...(p.daily_limit !== undefined ? { limit: Math.round(Number(p.daily_limit) * 100) } : {}),
+        ...(p.balance !== undefined ? { balance: p.balance === null ? null : Math.round(Number(p.balance) * 100) } : {}),
+        ...(p.cycle_end !== undefined ? { cycleEnd: String(p.cycle_end) } : {}),
+      };
+    });
+
+  const shown: ApiSummary | null =
+    data && data.demo
+      ? {
+          ...data,
+          limit_paise: local.limit ?? data.limit_paise,
+          balance_paise: local.balance !== undefined ? local.balance : data.balance_paise === null ? null : data.balance_paise - local.txns.reduce((a, t) => a + t.amount_paise, 0),
+          cycle_end: local.cycleEnd ?? data.cycle_end,
+          transactions: [...local.txns, ...data.transactions],
+          history: [...local.txns, ...(data.history ?? data.transactions)],
+        }
+      : data;
+
+  return { data: shown, offline, reload, demoApply };
 }

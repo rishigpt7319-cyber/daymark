@@ -48,7 +48,9 @@ export async function POST(request: Request): Promise<Response> {
   if (!question) return json({ error: 'empty_speech' }, 422);
 
   // 2. Your numbers, worked out here in code (the AI never does the arithmetic)
-  const summary = await loadSummary();
+  const pin = process.env.APP_PIN;
+  const unlocked = Boolean(pin) && request.headers.get('x-pin') === pin;
+  const summary = unlocked ? await loadSummary() : (demoSummary() as Summary);
   if (!summary) return json({ error: 'data_unavailable' }, 502);
   const facts = buildFacts(summary);
 
@@ -180,4 +182,41 @@ function buildFacts(s: Summary): string {
 
 function json(body: unknown, status: number): Response {
   return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+}
+
+// ---- Demo mode -------------------------------------------------------------------------------
+// Visitors without the owner's PIN only ever see this made-up data. Nothing real is read or written.
+interface DemoTxn { id: string; merchant: string; label: string; at: string; amount_paise: number }
+
+function demoSummary() {
+  const DAY = 86_400_000;
+  const ist = (ms: number) => new Date(ms).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+  const now = Date.now();
+  const today = ist(now);
+  const shops: [string, string, number][] = [
+    ['Third Wave Coffee', 'Snacks', 260], ['Uber', 'Other', 180], ['Blinkit', 'Household expense', 420], ['HP Petrol Pump', 'Petrol', 500],
+    ['Chai Point', 'Cigarette', 130], ['Zepto', 'Household expense', 310], ['Swiggy', 'Snacks', 350], ['Metro Card', 'Other', 200],
+  ];
+  const history: DemoTxn[] = [];
+  for (let i = 0; i < 30; i++) {
+    const day = ist(now - i * DAY);
+    const n = i === 0 ? 2 : 1 + ((i * 5) % 3);
+    for (let k = 0; k < n; k++) {
+      const [merchant, label, base] = shops[(i * 3 + k * 5) % shops.length] as [string, string, number];
+      const extra = i === 6 && k === 0 ? 900 : ((i + k) % 4) * 10; // one over-limit day, so the charts have a story
+      history.push({ id: `demo-${i}-${k}`, merchant, label, at: `${day}T${String(8 + k * 3).padStart(2, '0')}:${String(10 + ((i * 7) % 40)).padStart(2, '0')}:00+05:30`, amount_paise: (base + extra) * 100 });
+    }
+  }
+  history.sort((a, b) => (a.at < b.at ? 1 : -1));
+  const [y, m] = today.split('-').map(Number) as [number, number];
+  const cycleEnd = `${y}-${String(m).padStart(2, '0')}-${String(new Date(Date.UTC(y, m, 0)).getUTCDate()).padStart(2, '0')}`;
+  return {
+    demo: true,
+    date: today,
+    limit_paise: 100000,
+    balance_paise: 3425000,
+    cycle_end: cycleEnd,
+    transactions: history.filter((t) => ist(Date.parse(t.at)) === today),
+    history,
+  };
 }

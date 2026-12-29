@@ -16,7 +16,7 @@ const inputCls =
   'w-full rounded-[14px] border border-[#383838] bg-[#1b1b1b] px-4 py-3 text-[15px] text-[#f0f2ee] outline-none placeholder:text-[#8d908a] focus:border-[#39c96f]';
 const primaryBtn = 'mt-4 h-12 w-full rounded-full border border-[#39c96f] bg-[#1db954] text-[14px] font-bold text-[#0c1a12] disabled:opacity-50';
 
-function useSave(payload: () => Record<string, unknown> | string, onSaved: () => void, onClose: () => void) {
+function useSave(payload: () => Record<string, unknown> | string, onSaved: () => void, onClose: () => void, demoApply?: (p: Record<string, unknown>) => void) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [needsPin, setNeedsPin] = useState(false);
@@ -25,6 +25,11 @@ function useSave(payload: () => Record<string, unknown> | string, onSaved: () =>
     e.preventDefault();
     const p = payload();
     if (typeof p === 'string') return setError(p);
+    if (demoApply) {
+      demoApply(p); // demo mode: only changes what this visitor sees
+      onClose();
+      return;
+    }
     setBusy(true);
     setError('');
     const r = await write(p, pin.trim());
@@ -54,7 +59,7 @@ function PinField({ pin, setPin }: { pin: string; setPin: (v: string) => void })
   );
 }
 
-export function AddSpendSheet({ onSaved, onClose }: { onSaved: () => void; onClose: () => void }) {
+export function AddSpendSheet({ onSaved, onClose, demoApply }: { onSaved: () => void; onClose: () => void; demoApply?: (p: Record<string, unknown>) => void }) {
   const [amount, setAmount] = useState('');
   const [merchant, setMerchant] = useState('');
   const [label, setLabel] = useState('Snacks');
@@ -62,6 +67,7 @@ export function AddSpendSheet({ onSaved, onClose }: { onSaved: () => void; onClo
     () => (Number(amount) > 0 ? { action: 'add', amount: Number(amount), merchant, label } : 'Enter the amount you spent.'),
     onSaved,
     onClose,
+    demoApply,
   );
   return (
     <Modal eyebrow="ADD SPEND" onClose={onClose}>
@@ -101,7 +107,7 @@ export function AddSpendSheet({ onSaved, onClose }: { onSaved: () => void; onClo
   );
 }
 
-export function AdjustLimitSheet({ current, balance, cycleEnd, onSaved, onClose }: { current: number; balance: number | null; cycleEnd: string; onSaved: () => void; onClose: () => void }) {
+export function AdjustLimitSheet({ current, balance, cycleEnd, onSaved, onClose, demoApply }: { current: number; balance: number | null; cycleEnd: string; onSaved: () => void; onClose: () => void; demoApply?: (p: Record<string, unknown>) => void }) {
   const startBalance = balance === null ? '' : String(Math.round(balance / 100));
   const [value, setValue] = useState(String(Math.round(current / 100)));
   const [bal, setBal] = useState(startBalance);
@@ -115,6 +121,7 @@ export function AdjustLimitSheet({ current, balance, cycleEnd, onSaved, onClose 
     },
     onSaved,
     onClose,
+    demoApply,
   );
   return (
     <Modal eyebrow="LIMIT & BALANCE" onClose={onClose}>
